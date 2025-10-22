@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Grade 12 Calculas Flashcards</title>
+<style>
+  * {margin:0; padding:0; box-sizing:border-box;}
+  body {
+    font-family:'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: linear-gradient(135deg, #4b4b4b 0%, #7d7d7d 100%);
+    min-height:100vh; display:flex; justify-content:center; align-items:center;
+    padding:20px;
+  }
+  .container {max-width:800px; width:100%;}
+  .header {text-align:center; color:white; margin-bottom:30px;}
+  .header h1 {font-size:2.5em; margin-bottom:10px; text-shadow:2px 2px 4px rgba(0,0,0,0.3);}
+  .header p {font-size:1.1em; opacity:0.9;}
+  .topic-selector {display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-bottom:30px;}
+  .topic-btn {
+    padding:10px 20px; font-size:0.95em; background:rgba(255,255,255,0.2);
+    color:white; border:2px solid white; border-radius:30px; cursor:pointer;
+  }
+  .topic-btn.active {background:white; color:#667eea;}
+  .card-container {perspective:1000px; margin-bottom:30px;}
+  .flashcard {
+    width:100%; height:420px; position:relative; transform-style:preserve-3d;
+    transition:transform 0.6s; cursor:pointer;
+  }
+  .flashcard.flipped {transform:rotateY(180deg);}
+  .card-face {
+    position:absolute; width:100%; height:100%; backface-visibility:hidden;
+    border-radius:20px; padding:30px; display:flex; flex-direction:column;
+    justify-content:center; align-items:center; box-shadow:0 10px 30px rgba(0,0,0,0.3);
+    overflow:hidden; background:white;
+  }
+  .card-back {background:#f8f9fa; transform:rotateY(180deg);}
+  .content {
+    font-size:1.2em; text-align:center; color:#333; overflow-y:auto; max-height:320px;
+  }
+  .content img {
+    max-width:90%; height:auto; border-radius:10px; margin:10px 0;
+    box-shadow:0 4px 10px rgba(0,0,0,0.15);
+  }
+  .controls {
+    display:flex; justify-content:center; gap:15px; flex-wrap:wrap; margin-bottom:20px;
+  }
+  button {
+    padding:15px 30px; font-size:1.1em; border:none; border-radius:50px;
+    cursor:pointer; transition:all 0.3s; font-weight:bold;
+    box-shadow:0 4px 15px rgba(0,0,0,0.2);
+  }
+  .btn-flip {background:white; color:#667eea;}
+  .btn-prev {background:#f8f9fa; color:#495057;}
+  .btn-next {background:#28a745; color:white;}
+  .btn-flip:hover, .btn-prev:hover, .btn-next:hover {
+    transform:translateY(-2px);
+    box-shadow:0 6px 20px rgba(0,0,0,0.3);
+  }
+  .progress {text-align:center; color:white; font-size:1.2em; margin-bottom:20px; font-weight:bold;}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1> Accounting </h1>
+    <p>Company Financial Statements: LIABILITIES</p>
+  </div>
+
+  <div class="topic-selector" id="topicSelector"></div>
+  <div class="progress" id="progress"></div>
+
+  <div class="card-container">
+    <div class="flashcard" id="flashcard">
+      <div class="card-face card-front">
+        <div class="content" id="front"></div>
+      </div>
+      <div class="card-face card-back">
+        <div class="content" id="back"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button class="btn-prev" onclick="previousCard()">← Previous</button>
+    <button class="btn-flip" onclick="flipCard()">🔄 Flip</button>
+    <button class="btn-next" onclick="nextCard()">Next →</button>
+  </div>
+</div>
+
+<script>
+  // --- Add your topics and cards here ---
+  const flashcards = {
+    longTermLoan: [
+      { front: "images/1.png", back: "images/a.png" },
+      { front: "images/2.png", back: "images/b.png" },
+      { front: "images/9i.png", back: "images/i.png"}
+  ],
+     tradeAndOtherPayables: [
+      { front: "images/1.png", back: "images/a.png" },
+      { front: "images/2.png", back: "images/b.png" },
+      { front: "images/3.png", back: "images/c.png" },
+      { front: "images/4.png", back: "images/d.png" },
+      { front: "images/5.png", back: "images/e.png" },
+      { front: "images/6.png", back: "images/f.png" },
+      { front: "images/7.png", back: "images/g.png" }      
+          
+    ],
+    bankOverdraft: [
+      { front: "images/1.png", back: "images/a.png" }
+   
+    ],
+     shortTermLoans: [
+      { front: "images/1.png", back: "images/a.png" },
+      { front: "images/8.png", back: "images/j.png" }
+    ]
+  };
+
+  // --- Core logic ---
+  let currentTopic = "b";
+  let currentIndex = 0;
+  let isFlipped = false;
+
+  function createTopicButtons() {
+    const selector = document.getElementById("topicSelector");
+    for (let topic in flashcards) {
+      const btn = document.createElement("button");
+      btn.className = "topic-btn" + (topic === currentTopic ? " active" : "");
+      btn.textContent = topic.charAt(0).toUpperCase() + topic.slice(1);
+      btn.onclick = (event) => switchTopic(topic, event);
+      selector.appendChild(btn);
+    }
+  }
+
+  function switchTopic(topic, event) {
+    currentTopic = topic;
+    currentIndex = 0;
+    isFlipped = false;
+    document.querySelectorAll(".topic-btn").forEach(btn => btn.classList.remove("active"));
+    event.target.classList.add("active");
+    displayCard();
+  }
+
+  function displayCard() {
+    const cards = flashcards[currentTopic];
+    const card = cards[currentIndex];
+
+    document.getElementById("front").innerHTML = formatContent(card.front);
+    document.getElementById("back").innerHTML = formatContent(card.back);
+    document.getElementById("progress").textContent = `Card ${currentIndex + 1} of ${cards.length}`;
+
+    document.getElementById("flashcard").classList.toggle("flipped", isFlipped);
+  }
+
+  function formatContent(value) {
+    if (!value) return "";
+    const isImage = /\.(png|jpg|jpeg|gif|webp)$/i.test(value.trim());
+    return isImage ? `<img src="${value}" alt="Flashcard Image">` : `<p>${value}</p>`;
+  }
+
+  function flipCard() {
+    isFlipped = !isFlipped;
+    document.getElementById("flashcard").classList.toggle("flipped");
+  }
+
+  function nextCard() {
+    const cards = flashcards[currentTopic];
+    currentIndex = (currentIndex + 1) % cards.length;
+    isFlipped = false;
+    displayCard();
+  }
+
+  function previousCard() {
+    const cards = flashcards[currentTopic];
+    currentIndex = (currentIndex - 1 + cards.length) % cards.length;
+    isFlipped = false;
+    displayCard();
+  }
+
+  document.getElementById("flashcard").addEventListener("click", flipCard);
+  createTopicButtons();
+  displayCard();
+</script>
+</body>
+</html>
+
